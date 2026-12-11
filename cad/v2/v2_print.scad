@@ -46,23 +46,3 @@ module v2_flush(n) {
     if (n == "v2_bezel_white")              rotate([-90, 0, 0]) bezel_white();
 }
 v2_flush(part);
-
-// BODGE for the FIRST front only (cut with V1's 16 mm control holes): the ENCODER (volume) only - its body (~12 mm) is smaller than
-// the hole, so a flange in front alone would let it pull out (user, 2026-12-11). The selector is fine with a metal washer.
-// A top hat pushed in from BEHIND (its 1 mm flange, 22 mm across, bears on the back of the wood; the plug fills the hole to 0.1 mm
-// under the face) + a thin printed washer under the nut on the front (hidden by the knob). Nut clamps washer + wood + flange.
-// Thread used: 2.7 wood + 1.0 flange + 0.8 washer + ~2 nut = 6.5 of the encoder's ~7 mm.
-ins_flange_t = 1.0;  ins_flange_d = 22;  ins_plug_d = 15.7;  ins_plug_h = 2.6;  ins_washer_t = 0.8;  ins_washer_d = 20;
-module enc_tophat() difference() {
-    union() { cylinder(d = ins_flange_d, h = ins_flange_t, $fn = 96); cylinder(d = ins_plug_d, h = ins_flange_t + ins_plug_h, $fn = 96); }
-    translate([0, 0, -1]) cylinder(d = enc_bush_d, h = 10, $fn = 64);
-}
-module enc_washer() difference() { cylinder(d = ins_washer_d, h = ins_washer_t, $fn = 96); translate([0, 0, -1]) cylinder(d = enc_bush_d, h = 3, $fn = 64); }
-if (part == "v2_enc_tophat") enc_tophat();       // flange down on the bed
-if (part == "v2_enc_washer") translate([30, 0, 0]) enc_washer();
-// where they sit in the radio (for the clash check): flange behind the front, washer on the front face
-module enc_insert_in_place() translate([-knob_x, 0, controls_z]) {
-    translate([0, ctl_skin + ins_flange_t, 0]) rotate([90, 0, 0]) enc_tophat();
-    translate([0, 0, 0]) rotate([90, 0, 0]) enc_washer();
-}
-if (part == "enc_insert_in_place") enc_insert_in_place();

@@ -44,14 +44,40 @@ or tick *Cut away the right half*.
 | `V2_4_cloth_frame_A4.svg` | the grille cloth's frame |
 | `V2_5_coupon_scraps_120x50.svg` | small scraps for the joint test coupons |
 
-The files allow for a **0.10 mm kerf** in 2.7 mm basswood ply: cut a 50 mm square first and check it measures
-49.9 mm.
+Every outline is its own path (no groups). In xTool Studio, import the file, **Ungroup** it (Ctrl+Shift+G), then set
+the layers by colour:
 
-**3D printer** (bed 256 x 256 mm, e.g. Bambu A1; PLA): STLs in `cad/v2/stl/`, each laid flat as it prints:
-4 shell pieces, 2 baffle halves, 2 plinth halves, meter holder and clamp, volume knob, selector knob, and the joint
-test coupons. The two-colour parts are ready-made Bambu Studio projects in `cad/v2/print/` (black + white, 0.20 mm
-layers): plaque, dial ring, meter bezel and knobs; their STL halves are in `cad/v2/stl/` too (`*_base` / `*_name`,
-`bezel_black` / `bezel_white`).
+| Layer | Colour | Power | Speed | Passes | What it does |
+|---|---|---|---|---|---|
+| **Cut** | black | 100 % | 14-15 mm/s | 2 | cuts the 2.7 mm ply through (air assist 100 %; tabs on for big panels) |
+| **Score** | blue | 25 % | 120 mm/s | 1 | a faint light-brown line, no groove (air assist on) |
+
+Settings proven on an xTool M2 (20 W) in "3 mm" basswood ply that measures **2.7 mm**; other machines and woods need
+a quick test (a softer cut: 65 % at 16 mm/s, 4 passes). The files allow for a **0.10 mm kerf**: cut a 50 mm square
+first and check it measures 49.9 mm.
+
+**Placing lines:** the front's blue score lines are each moulding ring's and pilaster's outline, **0.75 mm inside its
+edge**. Glue each piece over its line: the line lines it up and the piece hides it completely (tested on a scrap).
+
+**3D printer** (bed 256 x 256 mm, e.g. Bambu A1; PLA). **One part per file**, so any part can be reprinted on its own:
+
+| File (cad/v2/print/) | Time | Filament | Notes |
+|---|---|---|---|
+| `v2_shell_lower_L.3mf`, `v2_shell_lower_R.3mf` | 3 h 52 each | 239 g each | 0.28 mm |
+| `v2_shell_upper_L.3mf`, `v2_shell_upper_R.3mf` | about 3 h 07 each | 176 g each | 0.28 mm |
+| `v2_baffle_L.3mf`, `v2_baffle_R.3mf` | about 1 h 27 each | | 0.28 mm |
+| `v2_plinth_L.3mf`, `v2_plinth_R.3mf` | 2 h 09 each | 126 g each | 0.28 mm |
+| `v2_meter_holder.3mf`, `v2_meter_clamp.3mf` | 30 min, 10 min | 22 g, 7 g | 0.28 mm |
+| `v2_plaque_two_colour_0.20.3mf` | 23 min | 12 g | black + white, flush lettering |
+| `v2_dial_1-6_two_colour_0.20.3mf` | 14 min | 6 g | black + white, flush numbers |
+| `v2_meter_bezel_two_colour_0.20.3mf` | 30 min | 16 g | black + white collar and grooves |
+| `v2_volume_knob_0.20.3mf` | 22 min | 10 g | 0.20 mm (the shaft bore needs it) |
+| `v2_selector_knob_two_colour_0.20.3mf` | 14 min | 4 g | 0.20 mm, white pointer top |
+| `coupons/v2_coupon_*.3mf` (6) | about 10 min each | 3-4 g each | joint tests, print before the shells |
+
+Two-colour files: black in filament slot 1, white in slot 2; Bambu Studio may add a prime tower, which is harmless.
+The same parts are in `cad/v2/stl/` as plain STLs (two-colour parts as `*_base` / `*_name` and `bezel_black` /
+`bezel_white` pairs) for other slicers.
 
 **Fixings** (kept to as few types as possible):
 
@@ -66,7 +92,7 @@ layers): plaque, dial ring, meter bezel and knobs; their STL halves are in `cad/
 
 1. **Test first:** cut the coupon scraps and print the joint coupons; check each joint (front lug, rear lug,
    ledge pair, floor pair) goes together tight before the big prints.
-2. Cut the front, mouldings and cloth frame; print the small parts; test-fit the meter, trims and controls.
+2. Cut the front (with its placing lines), mouldings and cloth frame; print the small parts; test-fit the meter, trims and controls.
 3. **Glue the mouldings to the front before** screwing the front to the shell (the front screws bite into the
    moulding).
 4. Print the baffle and check the LED glow behind the cloth; then print the shells (lower first) and the plinth.

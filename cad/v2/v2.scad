@@ -353,6 +353,12 @@ kerf = 0.10;                 // MEASURED 2026-12-07 on the XREE 2.7 mm ply: a 50
 sheet = [297, 420];
 module on_sheet() translate([sheet[0] / 2, sheet[1] / 2 - (plinth_h + H) / 2]) children();
 module cut_front() on_sheet() offset(delta = kerf / 2) front2d();
+// placing lines for the mouldings and pilasters (2026-12-11, proven on a scrap: score 25 % / 120 mm/s / 1 pass): each piece's
+// footprint 0.75 mm inside its edge, only on wood, so the glued piece hides it. Bottom pilaster layer = the pilaster footprint.
+module score_front() on_sheet() intersection() {
+    offset(delta = -0.75) { moulding2d(mould_d[0], mould_d[1]); moulding2d(mould_d[2], mould_d[3]); for (x = pil) translate([x, 0]) layer2d("pilaster_1"); }
+    offset(delta = -0.75) difference() { outline2d(); fret_holes2d(); }   // on wood, but not round the screw pilots (hidden anyway)
+}
 module cut_rear() on_sheet() offset(delta = kerf / 2) mirror([1, 0]) rear2d();
 // mouldings sheet: both rings where they sit on the front (they nest), the 6 pilaster layers side by side inside them
 // small parts sheet, A4 landscape (297 x 210): the cloth frame (the control plates are gone: the controls mount in the front)
@@ -488,6 +494,7 @@ module v2(p) {
     if (p == "cloth_frame" || p == "assembly") cloth_frame_v2();
     for (st = ["shell", "plinth", "front", "baffle"]) if (p == str("tools_", st)) tools(st);
     if (p == "cut_front") cut_front();
+    if (p == "score_front") score_front();
     if (p == "cut_small") cut_small();
     if (p == "cut_coupons") translate([10, 10]) coupon_wood2d();
     if (p == "cut_rear") cut_rear();
