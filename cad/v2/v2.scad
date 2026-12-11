@@ -240,23 +240,40 @@ function base_pilots() = concat(pi_holes(), [for (dx = [-1, 1]) [amp_at[0] + dx 
 // rear hole to the Pi (the first just inside the hole: a pull from outside never reaches the Pi). V1 had both on its back panel;
 // they were missed when V2 moved the electronics to the base (2026-12-11). Every piece's -y end (downward as the shell prints,
 // standing on its front edge) slopes at 45 degrees.
-cap_at   = [amp_at[0] - amp_w / 2 - 2 - cap_d / 2 - 1.2, amp_at[1] + 8];   // the capacitor's centre (its axis along y), left of the amp
-cap_fin_h = 7;
+cap_at   = [amp_at[0] - amp_w / 2 - 2 - cap_d / 2 - 2.4, amp_at[1] + 8];   // the capacitor's centre (its axis along y), left of the amp
+// The fins (fixed 2026-12-11 after the first lower_L): they were 1.2 mm thick and 14 long, and the 45 degree slope cut away the
+// front of the tie slot, so it printed as an open notch (and the slicer stood 77 mm support columns under it). Now 2.4 thick,
+// 18 long, 10 high, and the slot sits wholly behind the slope, pointed at +y (up as it prints): a closed hole, no support.
+cap_fin_h = 10;  cap_fin_t = 2.4;  cap_fin_l = 18;
+cap_fin_x = cap_d / 2 + 0.3 + cap_fin_t / 2;          // each fin's centre from the capacitor's axis (0.3 clear of it)
+cap_fin_y0 = cap_at[1] - 9;                            // the fin's sloped (-y) end
+// The shell prints standing on its front edge, so +y is UP on the printer: the slot's pointed end faces +y (the first fix
+// pointed it at +z, model up, and the slicer still stood columns under the flat +y end).
+cap_slot = [4.4, 2.2];                                 // the tie's slot: its flat length along y, its height (z); the point adds height/2 in +y
+cap_slot_y0 = cap_fin_y0 + 9.5;                        // 4.3 behind the slope at the slot's top; the point ends 3 short of the fin's back
+cap_slot_z0 = bay_floor + 2;
 tie_at   = [[124, 165], [112, 181]];                                        // the power lead's anchors: just past the plug, and by the rear hole
 module slope_y(len, h) rotate([90, 0, 90]) linear_extrude(1, center = true) polygon([[0, 0], [len, 0], [len, h], [h, h]]);   // (y, z) profile, 45 deg at y = 0
-module cap_fins() for (sx = [-1, 1]) translate([cap_at[0] + sx * (cap_d / 2 + 0.6), cap_at[1] - 7, bay_floor - 1])
-    scale([1.2, 1, 1]) slope_y(14, cap_fin_h + 1);
+module cap_fins() for (sx = [-1, 1]) translate([cap_at[0] + sx * cap_fin_x, cap_fin_y0, bay_floor - 1])
+    scale([cap_fin_t, 1, 1]) slope_y(cap_fin_l, cap_fin_h + 1);
+module cap_slot2d() polygon([[0, 0], [cap_slot[0], 0], [cap_slot[0] + cap_slot[1] / 2, cap_slot[1] / 2], [cap_slot[0], cap_slot[1]], [0, cap_slot[1]]]);   // (y, z): pointed at +y, 45 degrees
 module tie_anchor(p) translate([p[0], p[1] - 5, bay_floor - 1]) scale([8, 1, 1]) slope_y(10, 7);
 module base_voids() {
-    for (sx = [-1, 1]) translate([cap_at[0] + sx * (cap_d / 2 + 0.6), cap_at[1], bay_floor + 4.5]) cube([4, 4.4, 2.2], center = true);   // the tie's slot in each fin
+    for (sx = [-1, 1]) translate([cap_at[0] + sx * cap_fin_x, cap_slot_y0, cap_slot_z0]) rotate([90, 0, 90])
+        linear_extrude(cap_fin_t + 2, center = true) cap_slot2d();                                                                  // the tie's slot through each fin
     for (p = tie_at) translate([p[0] - 2.2, p[1] - 6, bay_floor + 1.6]) cube([4.4, 12, 2.6]);                                      // the tie's tunnel under the bar
 }
 module base_posts() {
     cap_fins();
     for (p = tie_at) tie_anchor(p);
     for (h = pi_holes()) zcyl(h[0], h[1], bay_floor - 1, bay_floor + 3, 7);                 // a 3 mm pad under each brass standoff
-    for (dx = [-1, 1]) difference() {
-        zcyl(amp_at[0] + dx * amp_hole_dx / 2, amp_at[1] + amp_hole_in, bay_floor - 1, bay_floor + amp_lift + 4, amp_post_d);
+    for (dx = [-1, 1]) difference() {      // the amp's posts, each with a 45 degree buttress on its -y side (down as the shell prints, on
+        // its front edge): the round posts printed as pegs sticking out sideways and stood on 77 mm support columns (2026-12-11).
+        // The buttress grows out of the floor, so every layer sits on the one before; it stays outside the board (y < 80).
+        translate([amp_at[0] + dx * amp_hole_dx / 2, amp_at[1] + amp_hole_in, bay_floor - 1]) hull() {
+            cylinder(d = amp_post_d, h = amp_lift + 5, $fn = 48);
+            translate([-amp_post_d / 2, -amp_post_d / 2 - (amp_lift + 5), 0]) cube([amp_post_d, 0.01, 0.01]);
+        }
         zcyl(amp_at[0] + dx * amp_hole_dx / 2, amp_at[1] + amp_hole_in, bay_floor, bay_floor + amp_lift + 5, amp_pilot);
     }
 }
