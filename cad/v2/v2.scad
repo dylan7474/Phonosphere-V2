@@ -175,6 +175,7 @@ module shell_body() difference() {
     for (i = [0 : len(edge_lugs()) - 1]) let (l = edge_lugs()[i]) ycyl(l[0], l[1], y_back_in - ((i >= 6 && i < 10) ? arch_lug_pilot : lug_pilot), y_back_in + 1, insert_d);
     for (p = lip_pts()) ycyl(p[0], p[1], baf_y - 4, baf_y + 1, insert_d);                     // the baffle's screws' pilots
     for (h = pi_holes()) zcyl(h[0], h[1], bay_floor - 4, bay_floor + 4, 2.1);                     // the Pi's M2.5 male-female standoffs screw in here
+    base_voids();
 }
 module xbolt(y, z) {
     xcyl(-flange_t - 1, flange_t + 1, y, z, clear_d);
@@ -224,11 +225,35 @@ module baffle_half(s) difference() {
 }
 
 /* ---------- the electronics, on the base (right of the centre seam, the amp left of it) ---------- */
-pi_at  = [22, 70];           // (x 12 put its pads in the floor front screws' way: reach audit)           // the Pi's corner (x, y) on the floor: its USB end to the right, near the power hole
+// The Pi lies with its long side front-to-back (2026-12-11, user: the power socket should face the lead's hole): SD card end at
+// the back, GPIO header edge on the left (towards the amp), the edge with the micro-USB power socket on the RIGHT, the socket
+// 10.6 mm from the SD end, so the lead runs a few cm from the rear hole. Its back end stays 5 mm short of the plinth screws at
+// y 163.2, so a screwdriver still reaches them straight down.
+pwr_keep = 45;               // room kept clear straight out from it for the plug and the cable's bend: MEASURED by the user with a real lead, 2026-12-11 (V1 allowed 30)
+pi_at  = [W / 2 - t - 1 - pwr_keep - pi3_w, 158 - pi3_l];   // as far right as the plug's room allows (x 36)  // the board's corner nearest (x min = header edge, y min = USB/Ethernet end); it spans pi3_w x pi3_l
+pi_pwr = [pi_at[0] + pi3_w, pi_at[1] + pi3_l - 10.6];     // the micro-USB power socket, on the right edge
 amp_at = [-40, 80];
-function pi_holes() = [for (u = pi3_hole_u) for (v = pi3_hole_v) [pi_at[0] + u, pi_at[1] + v]];
+function pi_holes() = [for (u = pi3_hole_u) for (v = pi3_hole_v) [pi_at[0] + v, pi_at[1] + pi3_l - u]];   // u from the SD end, v from the header edge
 function base_pilots() = concat(pi_holes(), [for (dx = [-1, 1]) [amp_at[0] + dx * amp_hole_dx / 2, amp_at[1] + amp_hole_in]]);
+// The amp's reservoir capacitor (470-1000 uF, up to 10 mm across, across the amp's VIN and GND) lies on its side between two
+// fins beside the amp, held by a cable tie through both fins; and two cable-tie anchors hold the power lead on its way from the
+// rear hole to the Pi (the first just inside the hole: a pull from outside never reaches the Pi). V1 had both on its back panel;
+// they were missed when V2 moved the electronics to the base (2026-12-11). Every piece's -y end (downward as the shell prints,
+// standing on its front edge) slopes at 45 degrees.
+cap_at   = [amp_at[0] - amp_w / 2 - 2 - cap_d / 2 - 1.2, amp_at[1] + 8];   // the capacitor's centre (its axis along y), left of the amp
+cap_fin_h = 7;
+tie_at   = [[124, 165], [112, 181]];                                        // the power lead's anchors: just past the plug, and by the rear hole
+module slope_y(len, h) rotate([90, 0, 90]) linear_extrude(1, center = true) polygon([[0, 0], [len, 0], [len, h], [h, h]]);   // (y, z) profile, 45 deg at y = 0
+module cap_fins() for (sx = [-1, 1]) translate([cap_at[0] + sx * (cap_d / 2 + 0.6), cap_at[1] - 7, bay_floor - 1])
+    scale([1.2, 1, 1]) slope_y(14, cap_fin_h + 1);
+module tie_anchor(p) translate([p[0], p[1] - 5, bay_floor - 1]) scale([8, 1, 1]) slope_y(10, 7);
+module base_voids() {
+    for (sx = [-1, 1]) translate([cap_at[0] + sx * (cap_d / 2 + 0.6), cap_at[1], bay_floor + 4.5]) cube([4, 4.4, 2.2], center = true);   // the tie's slot in each fin
+    for (p = tie_at) translate([p[0] - 2.2, p[1] - 6, bay_floor + 1.6]) cube([4.4, 12, 2.6]);                                      // the tie's tunnel under the bar
+}
 module base_posts() {
+    cap_fins();
+    for (p = tie_at) tie_anchor(p);
     for (h = pi_holes()) zcyl(h[0], h[1], bay_floor - 1, bay_floor + 3, 7);                 // a 3 mm pad under each brass standoff
     for (dx = [-1, 1]) difference() {
         zcyl(amp_at[0] + dx * amp_hole_dx / 2, amp_at[1] + amp_hole_in, bay_floor - 1, bay_floor + amp_lift + 4, amp_post_d);
@@ -238,9 +263,11 @@ module base_posts() {
 module electronics_v2() {
     floor = bay_floor + 3;
     for (h = pi_holes()) color("gold") zcyl(h[0], h[1], floor, floor + standoff_h, 5);
-    color("green") translate([pi_at[0], pi_at[1], floor + standoff_h]) cube([pi3_l, pi3_w, 1.6]);
-    color("silver") translate([pi_at[0] + pi3_l - 21, pi_at[1] + 2, floor + standoff_h + 1.6]) cube([23, 52, 16]);   // USB + Ethernet
+    color("green") translate([pi_at[0], pi_at[1], floor + standoff_h]) cube([pi3_w, pi3_l, 1.6]);
+    color("silver") translate([pi_at[0] + 2, pi_at[1] - 2, floor + standoff_h + 1.6]) cube([52, 23, 16]);   // USB + Ethernet (front end)
+    color("black") translate([pi_pwr[0] - 1, pi_pwr[1] - 5.5, floor + standoff_h + 1.6]) cube([pwr_keep, 11, 8]);   // the power plug + its bend, kept clear (45 mm measured with a real lead)
     color("navy") translate([amp_at[0] - amp_w / 2, amp_at[1], bay_floor + amp_lift + 4]) cube([amp_w, amp_h, amp_pcb]);
+    color("#226") translate([cap_at[0], cap_at[1] - 8, bay_floor + cap_d / 2]) rotate([-90, 0, 0]) cylinder(d = 10, h = 16);   // the capacitor
 }
 
 /* ---------- the wooden rear (3 mm, laser cut) ---------- */

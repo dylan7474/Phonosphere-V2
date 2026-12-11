@@ -63,7 +63,7 @@ edge**. Glue each piece over its line: the line lines it up and the piece hides 
 
 | File (cad/v2/print/) | Time | Filament | Notes |
 |---|---|---|---|
-| `v2_shell_lower_L.3mf`, `v2_shell_lower_R.3mf` | 3 h 52 each | 239 g each | 0.28 mm |
+| `v2_shell_lower_L.3mf`, `v2_shell_lower_R.3mf` | 3 h 57, 3 h 52 | 240 g, 239 g | 0.28 mm; the floor carries the Pi pads, amp posts, capacitor fins and cable-tie anchors |
 | `v2_shell_upper_L.3mf`, `v2_shell_upper_R.3mf` | about 3 h 07 each | 176 g each | 0.28 mm |
 | `v2_baffle_L.3mf`, `v2_baffle_R.3mf` | about 1 h 27 each | | 0.28 mm |
 | `v2_plinth_L.3mf`, `v2_plinth_R.3mf` | 2 h 09 each | 126 g each | 0.28 mm |
