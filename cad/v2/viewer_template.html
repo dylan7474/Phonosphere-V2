@@ -1,0 +1,44 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Phonosphere V2 mock-up - 3D view</title>
+<style>body{margin:0;background:#f4f1ea;font:15px sans-serif;overflow:hidden}canvas{display:block;touch-action:none}
+#ui{position:fixed;top:10px;left:10px;background:#fff;border:1px solid #999;border-radius:6px;padding:8px 10px;line-height:1.55;font-size:14px;max-height:calc(100vh - 20px);overflow:auto;max-width:360px}
+button{font:inherit;margin-right:4px}</style>
+<canvas id="c"></canvas><div id="ui"><b>Phonosphere V2 mock-up</b><br><small>96% of V1, 288 x 355 x 192 mm. Not for printing yet.</small><br><button id="tog">Hide the parts list</button> <button id="all">All</button> <button id="none">None</button><div id="list"></div>
+Pull apart <input id="gap" type="range" min="0" max="60" value="0"><br>
+<label><input id="cut" type="checkbox"> Cut away the right half</label><br>
+<button data-v="0,0">Front</button><button data-v="0.55,0.25">Angle</button><button data-v="1.5708,0">Side</button><button data-v="3.1416,0">Back</button>
+<div><small>Drag: rotate. Scroll: zoom. Right-drag: move.</small></div></div>
+<script>
+const PARTS=/*DATA*/[];
+const c=document.getElementById('c'),gl=c.getContext('webgl');
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+const p=gl.createProgram();
+gl.attachShader(p,sh(35633,'attribute vec3 a,n;uniform mat4 M;uniform mat3 R;uniform vec3 dz;varying vec3 N,P;void main(){P=a;N=R*n;gl_Position=M*vec4(a+dz,1.);}'));
+gl.attachShader(p,sh(35632,'precision mediump float;uniform vec3 col;uniform float cy;varying vec3 N,P;void main(){if(P.x>cy)discard;vec3 n=normalize(N);float l=.35+.5*abs(dot(n,normalize(vec3(.3,.5,.8))))+.15*abs(n.z);gl_FragColor=vec4(col*l,1.);}'));
+gl.linkProgram(p);gl.useProgram(p);gl.enable(gl.DEPTH_TEST);
+const U=n=>gl.getUniformLocation(p,n),A=['a','n'].map(n=>gl.getAttribLocation(p,n));A.forEach(i=>gl.enableVertexAttribArray(i));
+PARTS.forEach(q=>{if(q.n0===undefined)q.n0=0});for(const q of PARTS){q.buf=gl.createBuffer();gl.bindBuffer(34962,q.buf);gl.bufferData(34962,new Float32Array(q.v),35044);q.on=true;
+ const l=document.createElement('label');l.innerHTML='<input type="checkbox" checked> '+q.name;l.style.display='block';
+ l.firstChild.onchange=e=>{q.on=e.target.checked;draw()};document.getElementById('list').append(l)}
+let yaw=.55,pit=.25,dist=1150,pan=[0,0],drag=null;const $=i=>document.getElementById(i);
+function mul(a,b){const r=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r}
+const T=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1];
+function draw(){c.width=innerWidth;c.height=innerHeight;gl.viewport(0,0,c.width,c.height);gl.clearColor(.957,.945,.918,1);gl.clear(16640);
+ const cy=Math.cos(-yaw),sy=Math.sin(-yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+ const V=mul([1,0,0,0,0,cp,sp,0,0,-sp,cp,0,0,0,0,1],[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1]);
+ const f=1/Math.tan(.25),P=[f*c.height/c.width,0,0,0,0,f,0,0,0,0,-1.002,-1,0,0,-4,0];
+ gl.uniformMatrix4fv(U('M'),false,mul(P,mul(T(pan[0],pan[1],-dist),mul(V,T(0,-190,95)))));
+ gl.uniformMatrix3fv(U('R'),false,[V[0],V[1],V[2],V[4],V[5],V[6],V[8],V[9],V[10]]);
+ gl.uniform1f(U('cy'),$('cut').checked?0:1e4);const g=+$('gap').value;
+ for(const q of PARTS){if(!q.on)continue;gl.bindBuffer(34962,q.buf);gl.vertexAttribPointer(A[0],3,5126,false,24,0);gl.vertexAttribPointer(A[1],3,5126,false,24,12);
+  gl.uniform3fv(U('col'),q.col);gl.uniform3fv(U('dz'),q.k.map(x=>x*g));gl.drawArrays(4,0,q.v.length/6)}}
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.button];c.setPointerCapture(e.pointerId)};c.onpointerup=()=>drag=null;c.oncontextmenu=e=>e.preventDefault();
+c.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY,drag[2]];
+ if(drag[2]){pan[0]+=dx*dist/1800;pan[1]-=dy*dist/1800}else{yaw-=dx*.008;pit=Math.max(-1.55,Math.min(1.55,pit+dy*.008))}draw()};
+c.onwheel=e=>{e.preventDefault();dist=Math.max(40,Math.min(1500,dist*Math.exp(e.deltaY*.001)));draw()};
+$('gap').oninput=$('cut').onchange=onresize=draw;
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{[yaw,pit]=b.dataset.v.split(',').map(Number);pan=[0,0];dist=1150;draw()});
+if(location.hash=='#test'){$('gap').value=30}
+document.getElementById('tog').onclick=e=>{const l=document.getElementById('list');l.hidden=!l.hidden;e.target.textContent=l.hidden?'Show the parts list':'Hide the parts list'};
+for(const [id,on] of [['all',true],['none',false]])document.getElementById(id).onclick=()=>{document.querySelectorAll('#list input').forEach((b,i)=>{b.checked=on;PARTS[i].on=on});draw()};
+draw();
+</script>
